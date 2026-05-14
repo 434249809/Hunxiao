@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片混淆工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #cffafe 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem 0;
+        }
+
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #2563eb, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 1.1rem;
+        }
+
+        .upload-area {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .upload-zone {
+            width: 100%;
+            max-width: 900px;
+            height: 280px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 1.5rem;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-zone:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #94a3b8;
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            color: #64748b;
+            font-size: 1.1rem;
+        }
+
+        .upload-text span {
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        .upload-hint {
+            color: #94a3b8;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .action-btn {
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-blue {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+        }
+
+        .btn-cyan {
+            background: linear-gradient(135deg, #06b6d4, #22d3ee);
+        }
+
+        .btn-gray {
+            background: linear-gradient(135deg, #64748b, #94a3b8);
+        }
+
+        .btn-green {
+            background: linear-gradient(135deg, #10b981, #34d399);
+        }
+
+        .btn-red {
+            background: linear-gradient(135deg, #ef4444, #f87171);
+        }
+
+        .images-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .image-card {
+            background: white;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .image-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .image-card .card-buttons {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            display: flex;
+            gap: 0.5rem;
+            z-index: 10;
+        }
+
+        .image-card .card-btn {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .image-card:hover .card-btn {
+            opacity: 1;
+        }
+
+        .card-btn.remove {
+            background: #ef4444;
+            color: white;
+        }
+
+        .card-btn.toggle {
+            background: #f59e0b;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .image-card img {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: contain;
+            background: #f1f5f9;
+        }
+
+        .image-info {
+            padding: 1rem;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .image-name {
+            font-size: 0.875rem;
+            color: #475569;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-bottom: 0.5rem;
+        }
+
+        .image-status {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.35rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+        }
+
+        .status-original {
+            background: #10b981;
+        }
+
+        .status-obfuscated {
+            background: #f59e0b;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            padding: 1.5rem;
+            background: white;
+            border-radius: 1rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #2563eb, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: #94a3b8;
+            font-size: 0.875rem;
+            margin-top: 3rem;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .tip {
+            background: linear-gradient(135deg, #dbeafe, #e0f2fe);
+            border-left: 4px solid #2563eb;
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            margin-bottom: 2rem;
+            color: #1e40af;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            .images-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 1rem;
+            }
+
+            .action-btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .stats-bar {
+                gap: 1.5rem;
+            }
+
+            .stat-number {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🖼️ 图片混淆工具</h1>
+            <p class="subtitle">简单高效的图片隐私保护工具</p>
+        </header>
+
+        <div class="tip">
+            💡 <strong>使用方法：</strong>选择图片 → 点击"混淆" → 保存混淆后的图片 → 如需还原，上传保存的混淆图片，点击图片右上角的🔄切换为"已混淆"状态，然后点击"还原"
+        </div>
+
+        <div class="upload-area">
+            <label class="upload-zone" id="uploadZone">
+                <input type="file" id="fileInput" accept="image/*" multiple>
+                <div class="upload-icon">📤</div>
+                <p class="upload-text"><span>点击选择</span> 或拖放图片（可多选）</p>
+                <p class="upload-hint">支持 PNG, JPG, GIF, WEBP 等格式</p>
+            </label>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">已选择</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="obfuscatedCount">0</div>
+                <div class="stat-label">已混淆</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="originalCount">0</div>
+                <div class="stat-label">原始</div>
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <button class="action-btn btn-blue" onclick="batchObfuscate()" id="obfuscateBtn" disabled>
+                🎲 混淆
+            </button>
+            <button class="action-btn btn-cyan" onclick="batchDeobfuscate()" id="deobfuscateBtn" disabled>
+                👁️ 还原
+            </button>
+            <button class="action-btn btn-green" onclick="batchDownload()" id="downloadBtn" disabled>
+                💾 保存
+            </button>
+            <button class="action-btn btn-red" onclick="clearAll()" id="clearBtn" disabled>
+                🗑️ 清空
+            </button>
+        </div>
+
+        <div class="images-grid" id="imagesGrid"></div>
+
+        <footer>
+            <p>🔒 所有处理在浏览器本地完成，图片不会上传到服务器</p>
+        </footer>
+    </div>
+
+    <script>
+        function generateShufflePattern(blockCount) {
+            const pattern = [];
+            for (let i = 0; i < blockCount; i++) {
+                pattern.push(i);
+            }
+            for (let i = blockCount - 1; i > 0; i--) {
+                const j = Math.floor(((i * 12345 + 67890) % (i + 1)));
+                [pattern[i], pattern[j]] = [pattern[j], pattern[i]];
+            }
+            return pattern;
+        }
+
+        function processBlocks(canvas, operation) {
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return canvas;
+
+            const width = canvas.width;
+            const height = canvas.height;
+            const blockSize = 32;
+            
+            const blocksX = Math.floor(width / blockSize);
+            const blocksY = Math.floor(height / blockSize);
+            const fullBlocks = blocksX * blocksY;
+
+            if (fullBlocks < 2) return canvas;
+
+            const pattern = generateShufflePattern(fullBlocks);
+            const reversePattern = new Array(fullBlocks);
+            for (let i = 0; i < fullBlocks; i++) {
+                reversePattern[pattern[i]] = i;
+            }
+
+            const resultCanvas = document.createElement('canvas');
+            resultCanvas.width = width;
+            resultCanvas.height = height;
+            const resultCtx = resultCanvas.getContext('2d');
+
+            if (!resultCtx) return canvas;
+
+            const movePattern = (operation === 'obfuscate') ? pattern : reversePattern;
+
+            for (let i = 0; i < fullBlocks; i++) {
+                const srcIndex = movePattern[i];
+                const srcX = (srcIndex % blocksX) * blockSize;
+                const srcY = Math.floor(srcIndex / blocksX) * blockSize;
+                const dstX = (i % blocksX) * blockSize;
+                const dstY = Math.floor(i / blocksX) * blockSize;
+                resultCtx.drawImage(canvas, srcX, srcY, blockSize, blockSize, dstX, dstY, blockSize, blockSize);
+            }
+
+            const remainderX = width - blocksX * blockSize;
+            const remainderY = height - blocksY * blockSize;
+
+            if (remainderX > 0) {
+                resultCtx.drawImage(canvas, blocksX * blockSize, 0, remainderX, height, blocksX * blockSize, 0, remainderX, height);
+            }
+
+            if (remainderY > 0) {
+                resultCtx.drawImage(canvas, 0, blocksY * blockSize, width, remainderY, 0, blocksY * blockSize, width, remainderY);
+            }
+
+            return resultCanvas;
+        }
+
+        let images = [];
+
+        document.getElementById('fileInput').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files);
+            for (const file of files) {
+                if (file.type.startsWith('image/')) {
+                    await addImage(file);
+                }
+            }
+            e.target.value = '';
+        });
+
+        async function addImage(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
+                        
+                        images.push({
+                            id: Date.now() + Math.random(),
+                            file,
+                            originalCanvas: canvas,
+                            currentCanvas: canvas,
+                            obfuscated: false
+                        });
+                        
+                        renderImages();
+                        updateUI();
+                        resolve();
+                    };
+                    img.onerror = () => resolve();
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => resolve();
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function toggleObfuscated(id) {
+            const img = images.find(i => i.id === id);
+            if (img) {
+                img.obfuscated = !img.obfuscated;
+                renderImages();
+                updateUI();
+            }
+        }
+
+        function batchObfuscate() {
+            images.forEach(img => {
+                if (!img.obfuscated) {
+                    img.currentCanvas = processBlocks(img.currentCanvas, 'obfuscate');
+                    img.obfuscated = true;
+                }
+            });
+            renderImages();
+            updateUI();
+        }
+
+        function batchDeobfuscate() {
+            images.forEach(img => {
+                if (img.obfuscated) {
+                    img.currentCanvas = processBlocks(img.currentCanvas, 'deobfuscate');
+                    img.obfuscated = false;
+                }
+            });
+            renderImages();
+            updateUI();
+        }
+
+        function batchDownload() {
+            images.forEach((img) => {
+                const filename = img.obfuscated 
+                    ? `${img.file.name.replace(/\.[^/.]+$/, '')}_混淆.png`
+                    : `${img.file.name}`;
+                const link = document.createElement('a');
+                link.download = filename;
+                link.href = img.currentCanvas.toDataURL('image/png');
+                link.click();
+            });
+        }
+
+        function clearAll() {
+            images = [];
+            renderImages();
+            updateUI();
+        }
+
+        function removeImage(id) {
+            images = images.filter(img => img.id !== id);
+            renderImages();
+            updateUI();
+        }
+
+        function renderImages() {
+            const grid = document.getElementById('imagesGrid');
+            if (images.length === 0) {
+                grid.innerHTML = '<p style="text-align:center;color:#94a3b8;padding:2rem;">暂无图片，请选择图片开始处理</p>';
+                return;
+            }
+            
+            grid.innerHTML = images.map(img => `
+                <div class="image-card">
+                    <div class="card-buttons">
+                        <button class="card-btn remove" onclick="removeImage(${img.id})">×</button>
+                        <button class="card-btn toggle" onclick="toggleObfuscated(${img.id})" title="${img.obfuscated ? '标记为原始' : '标记为已混淆'}">🔄</button>
+                    </div>
+                    <img src="${img.currentCanvas.toDataURL()}" alt="${img.file.name}">
+                    <div class="image-info">
+                        <p class="image-name" title="${img.file.name}">${img.file.name}</p>
+                        <span class="image-status ${img.obfuscated ? 'status-obfuscated' : 'status-original'}">
+                            ${img.obfuscated ? '已混淆' : '原始'}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateUI() {
+            const total = images.length;
+            const obfuscated = images.filter(img => img.obfuscated).length;
+
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('obfuscatedCount').textContent = obfuscated;
+            document.getElementById('originalCount').textContent = total - obfuscated;
+
+            document.getElementById('obfuscateBtn').disabled = images.some(img => !img.obfuscated) === false;
+            document.getElementById('deobfuscateBtn').disabled = images.some(img => img.obfuscated) === false;
+            document.getElementById('downloadBtn').disabled = total === 0;
+            document.getElementById('clearBtn').disabled = total === 0;
+        }
+
+        const uploadZone = document.getElementById('uploadZone');
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.style.borderColor = '#2563eb';
+            uploadZone.style.background = '#eff6ff';
+        });
+
+        uploadZone.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            uploadZone.style.borderColor = '#cbd5e1';
+            uploadZone.style.background = '#f8fafc';
+            
+            const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+            for (const file of files) {
+                await addImage(file);
+            }
+        });
+
+        renderImages();
+        updateUI();
+    </script>
+</body>
+</html>
